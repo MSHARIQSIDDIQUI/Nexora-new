@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Business Search · Nexora</title>
+<link rel="stylesheet" href="style.css">
+<script src="shared.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header><h1>Nexora Lead Manager</h1><p>Local beta</p><nav><a href="./" aria-current="page">Business Search</a><a href="trends.html">Trends</a></nav></header>
+<main>
+<section id="discover">
+<h2>Find businesses</h2>
+<form id="locationForm">
+<label>City or town<input id="cityQuery" required placeholder="Manchester or Toronto"></label>
+<label>Country code (optional)<input id="country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="GB or CA"></label>
+<button>Find location</button>
+</form>
+<label>Matching locations<select id="locations"><option value="">Find a city first</option></select></label>
+<form id="search">
+<details><summary>Search a point on the map</summary>
+<div class="fields"><label>Latitude<input id="lat" type="number" step="any" min="-89.5" max="89.5"></label>
+<label>Longitude<input id="lon" type="number" step="any" min="-180" max="180"></label></div>
+</details>
+<div class="fields">
+<label>Radius (km)<input id="radius" type="number" min="0.1" max="15" value="2" step="0.1" required></label>
+<label>Business category<input id="category" placeholder="dentist, restaurant"></label>
+<label>Business name<input id="businessName" placeholder="Any name"></label>
+<label>Website<select id="website"><option value="">Any</option><option value="listed">Listed</option><option value="unknown">Unknown</option></select></label>
+<label>Operating status<select id="operating"><option value="">Any</option><option value="open">Listed as operating</option><option value="unknown">Unknown</option></select></label>
+<label class="check"><input id="phone" type="checkbox"> Public phone listed</label>
+</div>
+<button>Search businesses</button>
+</form>
+<p id="searchStatus" role="status"></p>
+<button id="saveBatch" type="button" disabled>Save displayed businesses</button>
+<div id="results"></div>
+<p class="sources">Sources <a href="https://www.geonames.org/export/">GeoNames</a> and <a href="https://docs.overturemaps.org/guides/places/">Overture Maps Places</a>. Website and operating status depend on source coverage.</p>
+</section>
+<section id="pipeline">
+<h2>Saved leads</h2>
+<div class="fields">
+<label>Filter by stage<select id="stageFilter"><option value="">All stages</option></select></label>
+<label>Find a saved lead<input id="savedQuery" type="search" placeholder="Name, category, or address"></label>
+</div>
+<button id="export">Export saved leads CSV</button>
+<p id="pipelineStatus" role="status"></p>
+<div id="saved"></div>
+</section>
+
+</main>
+</body>
+</html>
