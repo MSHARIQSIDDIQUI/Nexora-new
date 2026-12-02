@@ -1,4 +1,4 @@
-const CACHE = 'nexora-demo-v023';
+const CACHE = 'nexora-demo-v024';
 const files = [
   './index.html',
   './release-012.html',
@@ -10,6 +10,12 @@ const files = [
   './data/fsa-508.json',
   './data/fsa-533.json',
   './data/osm-london-websites.json',
+  './trends/',
+  './trends/index.html',
+  './trends/style.css',
+  './trends/shared.js',
+  './trends/trends.js',
+  './trends/age-data.json',
 ];
 
 self.addEventListener('install', event => {
@@ -32,7 +38,7 @@ self.addEventListener('fetch', event => {
     event.respondWith(fetch(request, { cache: 'reload' }).then(response => {
       if (!response.ok) throw new Error('Navigation unavailable');
       return response;
-    }).catch(() => caches.match('./index.html')));
+    }).catch(async () => (await caches.match(request, { ignoreSearch: true })) || caches.match('./index.html')));
     return;
   }
 

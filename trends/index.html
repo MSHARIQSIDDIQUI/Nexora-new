@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trends · Nexora</title>
+<meta name="theme-color" content="#102638">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="shared.js" defer></script>
+<script src="trends.js" defer></script>
+</head>
+<body>
+<header><h1>Nexora Trends</h1><nav><a href="../#liveDiscovery">Business Search</a><a href="./" aria-current="page">Trends</a></nav></header>
+<main>
+<section id="meta-audience">
+<h2>Meta audience reports</h2>
+<label>Import an aggregate report (CSV)<input id="audienceFile" type="file" accept=".csv,text/csv"></label>
+<p>Use the same Nexora-format CSV as on PC. For a new Meta Business Suite export, copy the aggregate figures into the <a href="#" id="template">Nexora CSV template</a>. Reports stay in this browser.</p>
+<p id="audienceStatus" role="status"></p><div id="audience"></div>
+</section>
+<section>
+<h2>Public search interest</h2>
+<form id="topicForm">
+<label>Search topic<input id="trendTopic" maxlength="100" placeholder="Restaurant booking" required></label>
+<label>Country code (optional)<input id="trendCountry" maxlength="2" pattern="[A-Za-z]{2}" placeholder="GB or CA"></label>
+<label>Period<select id="trendPeriod"><option value="today 3-m">Last 90 days</option><option value="today 12-m">Last 12 months</option><option value="today 5-y">Last 5 years</option></select></label>
+<button>Open Google Trends</button>
+</form>
+<p class="sources">Google Trends opens in a separate tab and shows relative search interest.</p>
+</section>
+
+<section>
+<h2>Local resident age groups</h2>
+<form id="ageForm"><label>UK local authority<input id="ageQuery" placeholder="Manchester or Westminster" required></label><button>Find age data</button></form>
+<label>Matching authorities<select id="areas"><option value="">Find a local authority first</option></select></label>
+<p id="ageStatus" role="status"></p><div id="ageResults"></div>
+<p class="sources">Resident population estimates, rather than a business audience. <a href="https://www.ons.gov.uk/explore-local-statistics/indicators/population-by-age-and-sex">Office for National Statistics</a></p>
+</section>
+
+</main>
+</body>
+</html>
