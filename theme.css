@@ -1,0 +1,145 @@
+:root {
+  color-scheme: dark;
+  --nx-page: #090b13;
+  --nx-panel: #111522;
+  --nx-inset: #191e30;
+  --nx-text: #f4f5fc;
+  --nx-muted: #aab0c5;
+  --nx-line: #34384d;
+  --nx-accent: #b4a4ff;
+  --nx-on-accent: #131027;
+  --nx-link: #d4cbff;
+}
+
+:root[data-nexora-theme="emerald"] {
+  color-scheme: dark;
+  --nx-page: #081310;
+  --nx-panel: #10211b;
+  --nx-inset: #172e25;
+  --nx-text: #eefbf5;
+  --nx-muted: #b1cec0;
+  --nx-line: #34594b;
+  --nx-accent: #79e0b7;
+  --nx-on-accent: #09251c;
+  --nx-link: #a3f2d0;
+}
+
+:root[data-nexora-theme="blue"] {
+  color-scheme: dark;
+  --nx-page: #090f1b;
+  --nx-panel: #111b2c;
+  --nx-inset: #19283f;
+  --nx-text: #eff5ff;
+  --nx-muted: #b4c4dc;
+  --nx-line: #3a506f;
+  --nx-accent: #92bdff;
+  --nx-on-accent: #0c1a34;
+  --nx-link: #b7d0ff;
+}
+
+:root[data-nexora-theme="gold"] {
+  color-scheme: dark;
+  --nx-page: #15110d;
+  --nx-panel: #211a13;
+  --nx-inset: #32261a;
+  --nx-text: #fff6e9;
+  --nx-muted: #dac5ae;
+  --nx-line: #624d38;
+  --nx-accent: #f2ca85;
+  --nx-on-accent: #291a0b;
+  --nx-link: #ffe0ae;
+}
+
+:root[data-nexora-theme="light"] {
+  color-scheme: light;
+  --nx-page: #faf7f2;
+  --nx-panel: #fffdfa;
+  --nx-inset: #f0e9df;
+  --nx-text: #251f2d;
+  --nx-muted: #574d62;
+  --nx-line: #c6bacb;
+  --nx-accent: #573c9c;
+  --nx-on-accent: #ffffff;
+  --nx-link: #533797;
+}
+
+body {
+  margin: 0;
+  background: var(--nx-page);
+  color: var(--nx-text);
+}
+body > header {
+  background: var(--nx-panel);
+  color: var(--nx-text);
+  border-bottom: 1px solid var(--nx-line);
+  padding: 22px clamp(16px, 4vw, 46px);
+}
+body > header small, .nexora-theme-picker span {
+  color: var(--nx-link);
+}
+.nexora-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px 22px;
+  flex-wrap: wrap;
+}
+.nexora-theme-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: .92rem;
+}
+.nexora-theme-picker select {
+  width: auto;
+  margin: 0;
+}
+nav a, a {
+  color: var(--nx-link);
+  text-underline-offset: .2em;
+}
+nav a[aria-current="page"] { font-weight: 700; }
+body.nexora-workspace main > nav {
+  position: static;
+  background: var(--nx-page);
+}
+section, .metric {
+  background: var(--nx-panel);
+  border-color: var(--nx-line);
+}
+.metric { background: var(--nx-inset); }
+form, article, details, th, td { border-color: var(--nx-line); }
+article p, footer, .sources { color: var(--nx-muted); }
+input, input:not([type=checkbox]), select, textarea {
+  background: var(--nx-inset);
+  color: var(--nx-text);
+  border-color: var(--nx-line);
+  accent-color: var(--nx-accent);
+}
+input::placeholder, textarea::placeholder {
+  color: var(--nx-muted);
+  opacity: 1;
+}
+button, input::file-selector-button {
+  background: var(--nx-accent);
+  color: var(--nx-on-accent);
+  border-color: var(--nx-accent);
+  font-weight: 650;
+  cursor: pointer;
+}
+button:disabled { opacity: .55; cursor: default; }
+progress { accent-color: var(--nx-accent); }
+:focus-visible {
+  outline: 3px solid var(--nx-link);
+  outline-offset: 2px;
+}
+@media (max-width: 520px) {
+  .nexora-theme-picker { padding-top: 4px; }
+}
+@media print {
+  :root { color-scheme: light; }
+  body, body > header, section, .metric { background: white; color: black; }
+  a, nav a, article p, .sources { color: black; }
+  .nexora-theme-picker { display: none; }
+}

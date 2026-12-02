@@ -1,6 +1,8 @@
-const CACHE = 'nexora-demo-v025';
+const CACHE = 'nexora-demo-v026';
 const files = [
   './index.html',
+  './theme.css',
+  './theme.js',
   './release-012.html',
   './fsa-discovery.js',
   './manifest.webmanifest',
