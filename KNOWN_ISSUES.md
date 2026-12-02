@@ -1,0 +1,2 @@
+# Limitations
+Synthetic only. Local storage unencrypted. Workspace backup download only; existing lead restore does not restore campaigns. Pipeline shared across campaigns. Activity tracks campaign and pipeline changes only. Print report depends on browser. XLSX pending.
