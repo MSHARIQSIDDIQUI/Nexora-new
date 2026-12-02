@@ -1,0 +1,2 @@
+# Nexora
+Synthetic-only offline PWA demonstration. Zero external spending. Original website separate. Local records key nexora-synthetic-v008; workspace key nexora-workspace-v011. No backend or real outreach.
