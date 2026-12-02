@@ -1,0 +1,29 @@
+:root {font:16px/1.5 system-ui,sans-serif;color:#172434;background:#f3f6f8}
+* {box-sizing:border-box}
+body {margin:0}
+header {padding:24px clamp(16px,5vw,60px);background:#102638;color:white}
+header p,h1 {margin:0}
+nav {display:flex;flex-wrap:wrap;gap:18px;margin-top:14px}
+nav a {color:#d8f5f2}
+main {max-width:1040px;margin:auto;padding:16px}
+section {padding:clamp(14px,3vw,28px);background:white;border:1px solid #d8e2e9;border-radius:14px;margin-bottom:18px}
+h2 {margin-top:0}
+h3 {margin:22px 0 8px}
+label {display:block;margin:8px 0;min-width:0}
+input,select,textarea,button {font:inherit;padding:8px;border:1px solid #a9bac7;border-radius:7px;min-height:44px}
+input:not([type=checkbox]),select,textarea {width:100%;display:block;margin-top:4px;background:white;color:inherit}
+button {background:#0e605b;color:white;border-color:#0e605b;cursor:pointer;margin:6px 0}
+button:disabled {opacity:.55;cursor:default}
+:focus-visible {outline:3px solid #469e96;outline-offset:2px}
+.fields,form:first-of-type {display:grid;gap:8px 15px;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));align-items:end}
+.check {display:flex;align-items:center;gap:8px}
+.check input {min-height:auto;width:18px;height:18px}
+article,details {border-top:1px solid #dee6eb;padding:9px 0}
+summary {cursor:pointer;padding:7px 0}
+article p {margin:5px 0}
+a {color:#0a5855}
+.sources {color:#475767;font-size:.92rem}
+.actions {display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.table {overflow-x:auto}
+table {width:100%;margin-top:8px;border-collapse:collapse}
+th,td {padding:7px 10px;border-bottom:1px solid #dee6eb;text-align:left;white-space:nowrap}

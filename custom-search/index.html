@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102638">
+<title>Custom Business Search · Nexora</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="search.js" type="module"></script>
+</head>
+<body>
+<header><h1>Business Search</h1><nav><a href="./" aria-current="page">Custom search</a><a href="../#liveDiscovery">London offline search</a><a href="../trends/">Trends</a></nav></header>
+<main>
+<section>
+<h2>Choose a location</h2>
+<form id="cityForm">
+<label>City or town<input id="city" type="search" required maxlength="100" placeholder="Manchester, Toronto, Karachi"></label>
+<label>Country code (optional)<input id="country" maxlength="2" pattern="[A-Za-z]{2}" placeholder="GB, CA, PK"></label>
+<button>Find location</button>
+</form>
+<label>Matches<select id="locations"><option value="">Find a city first</option></select></label>
+<form id="businessForm">
+<details><summary>Enter coordinates instead</summary>
+<div class="fields">
+<label>Latitude<input id="lat" type="number" step="any" min="-89" max="89"></label>
+<label>Longitude<input id="lon" type="number" step="any" min="-180" max="180"></label>
+</div></details>
+<div class="fields">
+<label>Radius (km)<input id="radius" type="number" required min="0.1" max="10" step="0.1" value="2"></label>
+<label>Business type<input id="category" maxlength="100" placeholder="Dentists, cafés, salons"></label>
+<label>Business name (optional)<input id="name" maxlength="100"></label>
+<label>Website<select id="website"><option value="">Any</option><option value="listed">Listed</option><option value="unknown">Unknown</option></select></label>
+</div>
+<button>Search businesses</button>
+<button id="export" type="button" disabled>Export results CSV</button>
+</form>
+<p id="status" role="status"></p>
+<div id="results"></div>
+<p class="sources">Business data from <a href="https://docs.overturemaps.org/guides/places/">Overture Maps Places</a>. Location names from <a href="https://www.geonames.org/export/">GeoNames</a> (CC BY 4.0). A missing website field means the website is unknown.</p>
+</section>
+</main>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE = 'nexora-demo-v024';
+const CACHE = 'nexora-demo-v025';
 const files = [
   './index.html',
   './release-012.html',
@@ -16,6 +16,12 @@ const files = [
   './trends/shared.js',
   './trends/trends.js',
   './trends/age-data.json',
+  './custom-search/',
+  './custom-search/index.html',
+  './custom-search/style.css',
+  './custom-search/search.js',
+  './custom-search/places.js',
+  './custom-search/cities.json.gz',
 ];
 
 self.addEventListener('install', event => {
