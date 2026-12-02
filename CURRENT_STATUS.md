@@ -1,0 +1,2 @@
+# v0.1.1
+Campaign CRUD, reusable profiles, global per-email pipeline, activity history, print view, workspace backup, in-app regression checks. v0.1.0 user acceptance 11/11. v0.1.1 static checks passed; runtime checks pending.
