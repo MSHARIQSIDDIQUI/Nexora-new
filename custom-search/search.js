@@ -1,10 +1,11 @@
 import { findBusinesses, normalize, websiteUrl } from './places.js';
 
 import { initializeLocationPicker } from './locations.js';
+import { initializeMapPicker } from './map-picker.js';
 import { downloadLeadCsv, leadStages, readShortlist, updateShortlist, watchShortlist, websiteReviews } from './shortlist.js';
 
 const $ = id => document.getElementById(id);
-initializeLocationPicker(normalize);
+initializeMapPicker(initializeLocationPicker(normalize));
 let records = [];
 let shortlist = [];
 

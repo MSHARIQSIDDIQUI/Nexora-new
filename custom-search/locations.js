@@ -23,6 +23,8 @@ export function initializeLocationPicker(normalize) {
   const countries = new Intl.DisplayNames(['en'], {type: 'region'});
   const regionNames = new Map(), grouped = new Map(), cache = new Map();
   let cities = [], namedResults = [], neighborhoods = [], activeCity, lookupId = 0;
+  let mapSelectionChanged, mapPin;
+  const mapOption = 'map-pin';
 
   function options(select, placeholder, entries = []) {
     select.replaceChildren(new Option(placeholder, ''), ...entries.map(([value, label]) => new Option(label, value)));
@@ -32,9 +34,16 @@ export function initializeLocationPicker(normalize) {
   function coordinates(lat = '', lon = '') {
     $('lat').value = lat;
     $('lon').value = lon;
+    $('mapSelection').textContent = '';
   }
 
   function applyNeighborhood() {
+    if (neighborhood.value === mapOption && mapPin) {
+      const {lon, lat, name} = mapPin;
+      coordinates(lat, lon);
+      $('mapSelection').textContent = name ? 'Search location: ' + name + ' (map pin)' : 'Search location: map pin';
+      return;
+    }
     const area = neighborhoods[neighborhood.value];
     if (area) coordinates(area[1], area[2]);
     else if (activeCity) coordinates(activeCity[4], activeCity[5]);
@@ -45,14 +54,21 @@ export function initializeLocationPicker(normalize) {
     neighborhoods = areas;
     filter.disabled = !areas.length;
     listNeighborhoods(areas.findIndex(area => area[0] === selected));
+    mapSelectionChanged?.();
   }
 
   function listNeighborhoods(selected) {
+    const keepMapPoint = neighborhood.value === mapOption;
     const query = normalize(filter.value);
     const entries = neighborhoods.map((area, index) => [index, area[0]])
       .filter(([index, name]) => index === selected || normalize(name).includes(query));
     options(neighborhood, 'City center and nearby', entries);
     if (selected >= 0) neighborhood.value = String(selected);
+    if (mapPin) {
+      neighborhood.add(new Option(mapPin.name ? mapPin.name + ' (map pin)' : 'Map pin', mapOption), 1);
+      neighborhood.disabled = false;
+      if (keepMapPoint) neighborhood.value = mapOption;
+    }
     const count = entries.length - Number(selected >= 0 &&
       !normalize(neighborhoods[selected][0]).includes(query));
     $('neighborhoodFilterStatus').textContent = query && !count ? 'No neighborhood names match.' : '';
@@ -67,6 +83,7 @@ export function initializeLocationPicker(normalize) {
     const request = ++lookupId;
     if (!refresh) {
       activeCity = row;
+      mapPin = undefined;
       filter.value = '';
       coordinates(row?.[4], row?.[5]);
       showNeighborhoods([]);
@@ -213,4 +230,29 @@ export function initializeLocationPicker(normalize) {
     }
   });
   matches.addEventListener('change', chooseNamedCity);
+  for (const id of ['lat', 'lon']) {
+    $(id).addEventListener('input', () => {
+      $('mapSelection').textContent = '';
+      if (mapPin) {
+        const selected = neighborhood.value === '' ? -1 : Number(neighborhood.value);
+        mapPin = undefined;
+        listNeighborhoods(selected);
+      }
+    });
+  }
+
+  return {
+    currentPoint() {
+      if (!$('lat').value || !$('lon').value || !$('lat').validity.valid || !$('lon').validity.valid) return null;
+      return [Number($('lon').value), Number($('lat').value)];
+    },
+    mapLocations: () => neighborhoods,
+    onMapLocationsChanged(callback) { mapSelectionChanged = callback; },
+    chooseMapPoint([lon, lat], name) {
+      mapPin = {lon: Number(lon.toFixed(6)), lat: Number(lat.toFixed(6)), name};
+      listNeighborhoods(-1);
+      neighborhood.value = mapOption;
+      applyNeighborhood();
+    },
+  };
 }

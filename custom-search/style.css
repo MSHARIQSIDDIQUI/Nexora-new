@@ -27,3 +27,38 @@ a {color:#0a5855}
 .table {overflow-x:auto}
 table {width:100%;margin-top:8px;border-collapse:collapse}
 th,td {padding:7px 10px;border-bottom:1px solid #dee6eb;text-align:left;white-space:nowrap}
+
+#locationMapDialog {
+  width: min(760px, calc(100% - 20px));
+  max-width: none;
+  max-height: calc(100% - 20px);
+  margin: auto;
+  padding: clamp(12px, 3vw, 22px);
+  border: 1px solid var(--nx-line);
+  border-radius: 14px;
+  background: var(--nx-panel);
+  color: var(--nx-text);
+}
+#locationMapDialog::backdrop { background: rgb(0 0 0 / .64); }
+.map-heading, .map-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+}
+.map-heading h2 { margin: 0; }
+.map-actions { justify-content: flex-start; align-items: end; }
+.map-actions label { width: 100px; margin: 0 0 6px; }
+#mapHelp, #mapStatus { margin: 6px 0; }
+#locationMap {
+  width: 100%;
+  height: clamp(210px, 49vh, 520px);
+  border-radius: 9px;
+  background: var(--nx-inset);
+  overflow: hidden;
+}
+#locationMap .maplibregl-ctrl button { min-height: 0; margin: 0; padding: 0; border-radius: 0; }
+#locationMap .maplibregl-ctrl-group button { min-width: 36px; min-height: 36px; }
+#locationMap .maplibregl-ctrl-attrib { background: rgb(255 255 255 / .9); color: #172434; }
+#locationMap .maplibregl-ctrl-attrib a { color: #22425a; }
