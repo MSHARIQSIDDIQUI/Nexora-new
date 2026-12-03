@@ -1,5 +1,5 @@
-const lookupRadiusMeters = 18000;
-const overpass = 'https://overpass-api.de/api/interpreter';
+const lookupRadiusKm = 18;
+const overpass = 'https://overpass.private.coffee/api/interpreter';
 const collator = new Intl.Collator('en');
 
 export function parseNeighborhoods(elements, included, normalize) {
@@ -49,8 +49,14 @@ export function initializeLocationPicker(normalize) {
 
   async function getMapAreas(row) {
     const [, , , , lat, lon] = row;
-    const query = '[out:json][timeout:12];nwr(around:' + lookupRadiusMeters + ',' + lat + ',' + lon +
-      ')["place"~"^(borough|suburb|quarter|neighbourhood)$"]["name"];out center 1000;';
+    const latitudeOffset = lookupRadiusKm / 111;
+    const longitudeOffset = latitudeOffset / Math.cos(lat * Math.PI / 180);
+    const bounds = [
+      Math.max(-90, lat - latitudeOffset), Math.max(-180, lon - longitudeOffset),
+      Math.min(90, lat + latitudeOffset), Math.min(180, lon + longitudeOffset),
+    ].map(value => value.toFixed(5)).join(',');
+    const query = '[out:json][timeout:12];nwr["place"~"^(borough|suburb|quarter|neighbourhood)$"]["name"](' +
+      bounds + ');out center 1000;';
     const reply = await fetch(overpass + '?' + new URLSearchParams({data: query}), {
       signal: AbortSignal.timeout(16000),
     });
