@@ -1,0 +1,28 @@
+{
+  "PK.05.karachi": [
+    [
+      "Clifton (Dolmen Mall)",
+      24.80205,
+      67.03018,
+      "https://www.openstreetmap.org/way/479353842"
+    ],
+    [
+      "DHA Phase 5 (Tauheed Commercial)",
+      24.80702,
+      67.0382,
+      "https://www.sc.com/global/av/pk-proximity-list-v1.pdf#page=2"
+    ],
+    [
+      "DHA Phase 6 (Khayaban-e-Nishat)",
+      24.80044,
+      67.06565,
+      "https://www.openstreetmap.org/node/5327511641"
+    ],
+    [
+      "Gulberg Town",
+      24.93654,
+      67.06675,
+      "https://www.openstreetmap.org/way/521864076"
+    ]
+  ]
+}

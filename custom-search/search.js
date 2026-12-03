@@ -1,8 +1,9 @@
 import { findBusinesses, normalize, websiteUrl } from './places.js';
 
+import { initializeLocationPicker } from './locations.js';
+
 const $ = id => document.getElementById(id);
-let cityIndex;
-let cities = [];
+initializeLocationPicker(normalize);
 let records = [];
 
 function node(tag, text) {
@@ -18,63 +19,6 @@ function link(label, href) {
   a.rel = 'noopener noreferrer';
   return a;
 }
-
-async function cityData() {
-  if (cityIndex) return cityIndex;
-  const reply = await fetch('cities.json.gz');
-  if (!reply.ok || !reply.body) throw Error('The location index is unavailable.');
-  const decoded = new Response(reply.body.pipeThrough(new DecompressionStream('gzip')));
-  cityIndex = await decoded.json();
-  return cityIndex;
-}
-
-$('cityForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  const query = normalize($('city').value);
-  if (!query) {
-    $('status').textContent = 'Enter a city or town name.';
-    return;
-  }
-  const country = $('country').value.toUpperCase();
-  const trigger = event.submitter;
-  trigger.disabled = true;
-  $('status').textContent = 'Finding locations…';
-  try {
-    const matching = [];
-    for (const row of await cityData()) {
-      if (country && row[2] !== country) continue;
-      const primary = normalize(row[0]), alternative = normalize(row[1]);
-      if (primary === query || alternative === query) matching.push({ row, rank: 0 });
-      else if (primary.startsWith(query) || alternative.startsWith(query)) matching.push({ row, rank: 1 });
-    }
-    matching.sort((a, b) => a.rank - b.rank || b.row[6] - a.row[6]);
-    cities = matching.slice(0, 20).map(match => match.row);
-    $('locations').replaceChildren(...cities.map((city, i) => new Option(
-      city[0] + ' · ' + city[2] + (city[3] ? ' · ' + city[3] : ''), i)));
-    if (cities.length) {
-      selectLocation();
-      $('status').textContent = 'Confirm the location and choose a business type.';
-    } else {
-      $('locations').add(new Option('No matching town', ''));
-      $('lat').value = '';
-      $('lon').value = '';
-      $('status').textContent = 'No matching town. Try coordinates or another spelling.';
-    }
-  } catch {
-    $('status').textContent = 'Location lookup is unavailable. You can enter coordinates directly.';
-  } finally {
-    trigger.disabled = false;
-  }
-});
-
-function selectLocation() {
-  const city = cities[$('locations').value];
-  if (!city) return;
-  $('lat').value = city[4];
-  $('lon').value = city[5];
-}
-
-$('locations').addEventListener('change', selectLocation);
 
 function renderResults() {
   const results = $('results');
