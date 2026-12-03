@@ -333,6 +333,25 @@
         links.append(' · ', newLink('Visit website', match.website), ' · ',
           newLink('OpenStreetMap source', match.source));
       }
+      if (match?.website) {
+        const analyze = document.createElement('button');
+        analyze.type = 'button';
+        analyze.textContent = 'Analyze Website (PC)';
+        analyze.addEventListener('click', () => {
+          try {
+            const site = new URL(match.website);
+            if (site.protocol !== 'https:' || site.username || site.password || site.hash) throw new Error('A valid HTTPS website is required.');
+            const target = new URL('http://127.0.0.1:4173/');
+            target.search = new URLSearchParams({lead_name: record.name, lead_website: site.href}).toString();
+            target.hash = 'seo-studio';
+            window.open(target.href, '_blank', 'noopener,noreferrer');
+          } catch (error) { alert(error.message); }
+        });
+        links.append(' ', analyze);
+        const note = document.createElement('small');
+        note.textContent = ' Requires Nexora Core running on this PC. Verify the website match before auditing.';
+        links.append(note);
+      }
       details.open = openId === record.id;
       details.append(name, info, check, links);
       results.append(details);
