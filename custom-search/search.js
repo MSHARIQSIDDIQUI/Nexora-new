@@ -23,7 +23,7 @@ function link(label, href) {
   return a;
 }
 
-function recordDetails(record) {
+function recordDetails(record, reviewStatus) {
   const detail = node('details');
   const actions = node('p');
   actions.className = 'actions';
@@ -33,9 +33,11 @@ function recordDetails(record) {
   const site = websiteUrl(record.website);
   actions.append(link('Research on the web', search), link('Data source', record.source));
   if (site) actions.append(link('Visit listed website', site));
-  detail.append(node('summary', record.name + (site ? ' · Website listed' : ' · Website unknown')),
+  const sourceStatus = site ? 'Website listed' : 'Website unknown';
+  detail.append(node('summary', record.name + ' · ' + (reviewStatus || sourceStatus)),
     node('p', [record.category, record.address, record.km.toFixed(2) + ' km',
-      'Operating status: ' + record.status, record.phone].filter(Boolean).join(' · ')), actions);
+      'Operating status: ' + record.status, record.phone, reviewStatus && 'Source: ' + sourceStatus]
+      .filter(Boolean).join(' · ')), actions);
   return {detail, actions};
 }
 
@@ -112,19 +114,37 @@ function renderShortlist() {
   $('exportSaved').disabled = !shortlist.length;
   for (const item of shortlist) {
     const {record} = item;
-    const {detail} = recordDetails(record);
+    const {detail, actions} = recordDetails(record, item.websiteReview);
+    const savedWebsite = websiteUrl(item.reviewedWebsite);
+    if (savedWebsite) {
+      const label = item.websiteReview === 'Website verified' ? 'Open verified website' : 'Open reviewed website';
+      actions.append(link(label, savedWebsite));
+    }
     detail.dataset.id = record.id;
     detail.open = openIds.has(record.id);
     const editor = node('form');
     editor.className = 'shortlist-editor';
     const stage = choice(leadStages, item.stage);
     const review = choice(websiteReviews, item.websiteReview);
+    const reviewedWebsite = node('input');
+    reviewedWebsite.type = 'url';
+    reviewedWebsite.maxLength = 2048;
+    reviewedWebsite.placeholder = 'https://example.com';
+    reviewedWebsite.value = item.reviewedWebsite ?? '';
+    reviewedWebsite.addEventListener('input', () => reviewedWebsite.setCustomValidity(''));
+    const findings = node('textarea');
+    findings.maxLength = 1500;
+    findings.rows = 3;
+    findings.value = item.websiteFindings ?? '';
+    findings.placeholder = 'E.g. Contact form unavailable or menu hard to read on mobile';
     const notes = node('textarea');
     notes.maxLength = 1500;
     notes.rows = 3;
     notes.value = item.notes;
     field(editor, 'Follow-up stage', stage);
     field(editor, 'Website review', review);
+    field(editor, 'Reviewed website URL', reviewedWebsite);
+    field(editor, 'Website findings', findings);
     field(editor, 'Notes', notes);
     const save = node('button', 'Save changes');
     save.type = 'submit';
@@ -134,8 +154,16 @@ function renderShortlist() {
     editor.append(save, remove);
     editor.addEventListener('submit', event => {
       event.preventDefault();
+      const typedWebsite = reviewedWebsite.value.trim();
+      const safeWebsite = typedWebsite ? websiteUrl(typedWebsite) : '';
+      if (typedWebsite && !safeWebsite) {
+        reviewedWebsite.setCustomValidity('Enter a website URL starting with https:// or http://.');
+        reviewedWebsite.reportValidity();
+        return;
+      }
       if (applyShortlist(record.id, current => current && {
         ...current, stage: stage.value, websiteReview: review.value, notes: notes.value.trim(),
+        reviewedWebsite: safeWebsite, websiteFindings: findings.value.trim(),
       }, 'Saved changes for ' + record.name + '.')) $('savedStatus').focus();
     });
     detail.append(editor);
