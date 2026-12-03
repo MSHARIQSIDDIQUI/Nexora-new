@@ -1,10 +1,12 @@
 import { findBusinesses, normalize, websiteUrl } from './places.js';
 
 import { initializeLocationPicker } from './locations.js';
+import { downloadLeadCsv, leadStages, readShortlist, updateShortlist, watchShortlist, websiteReviews } from './shortlist.js';
 
 const $ = id => document.getElementById(id);
 initializeLocationPicker(normalize);
 let records = [];
+let shortlist = [];
 
 function node(tag, text) {
   const value = document.createElement(tag);
@@ -20,25 +22,138 @@ function link(label, href) {
   return a;
 }
 
+function recordDetails(record) {
+  const detail = node('details');
+  const actions = node('p');
+  actions.className = 'actions';
+  const search = 'https://www.google.com/search?' + new URLSearchParams({
+    q: [record.name, record.address, 'official website'].filter(Boolean).join(' '),
+  });
+  const site = websiteUrl(record.website);
+  actions.append(link('Research on the web', search), link('Data source', record.source));
+  if (site) actions.append(link('Visit listed website', site));
+  detail.append(node('summary', record.name + (site ? ' · Website listed' : ' · Website unknown')),
+    node('p', [record.category, record.address, record.km.toFixed(2) + ' km',
+      'Operating status: ' + record.status, record.phone].filter(Boolean).join(' · ')), actions);
+  return {detail, actions};
+}
+
+function button(label, callback) {
+  const control = node('button', label);
+  control.type = 'button';
+  control.addEventListener('click', callback);
+  return control;
+}
+
+function field(form, labelText, control) {
+  const label = node('label', labelText);
+  label.append(control);
+  form.append(label);
+}
+
+function choice(values, selected) {
+  const select = node('select');
+  for (const value of values) select.add(new Option(value, value));
+  select.value = selected;
+  return select;
+}
+
+function applyShortlist(id, change, message) {
+  try {
+    shortlist = updateShortlist(id, change);
+  } catch {
+    $('savedStatus').textContent = 'The change could not be saved in this browser.';
+    return false;
+  }
+  renderShortlist();
+  syncResultButtons();
+  $('savedStatus').textContent = message;
+  return true;
+}
+
+function syncResultButtons() {
+  const ids = new Set(shortlist.map(item => item.record.id));
+  for (const control of $('results').querySelectorAll('button[data-record-id]')) {
+    control.disabled = ids.has(control.dataset.recordId);
+    control.textContent = control.disabled ? 'Saved to shortlist' : 'Save to shortlist';
+  }
+}
+
 function renderResults() {
   const results = $('results');
   results.replaceChildren();
   for (const record of records) {
-    const detail = node('details');
-    const actions = node('p');
-    const search = 'https://www.google.com/search?' + new URLSearchParams({
-      q: [record.name, record.address, 'official website'].filter(Boolean).join(' '),
+    const {detail, actions} = recordDetails(record);
+    const save = button('Save to shortlist', () => {
+      if (applyShortlist(record.id, current => current || {
+        record, stage: leadStages[0], websiteReview: websiteReviews[0], notes: '',
+      }, record.name + ' saved.')) {
+        actions.querySelector('a[href="#saved-leads"]')?.focus();
+      }
     });
-    const site = websiteUrl(record.website);
-    actions.append(link('Research on the web', search), ' · ', link('Data source', record.source));
-    if (site) actions.append(' · ', link('Visit listed website', site));
-    detail.append(node('summary', record.name + (site ? ' · Website listed' : ' · Website unknown')),
-      node('p', [record.category, record.address, record.km.toFixed(2) + ' km',
-        'Operating status: ' + record.status, record.phone].filter(Boolean).join(' · ')), actions);
+    save.dataset.recordId = record.id;
+    const saved = node('a', 'View shortlist');
+    saved.href = '#saved-leads';
+    actions.append(save, saved);
     results.append(detail);
   }
+  syncResultButtons();
   $('export').disabled = !records.length;
 }
+
+function renderShortlist() {
+  const container = $('savedRecords');
+  const openIds = new Set([...container.querySelectorAll('details[open]')].map(detail => detail.dataset.id));
+  container.replaceChildren();
+  $('savedCount').textContent = shortlist.length
+    ? shortlist.length + (shortlist.length === 1 ? ' saved business' : ' saved businesses')
+    : 'Save a business from the search results to start your shortlist.';
+  $('exportSaved').disabled = !shortlist.length;
+  for (const item of shortlist) {
+    const {record} = item;
+    const {detail} = recordDetails(record);
+    detail.dataset.id = record.id;
+    detail.open = openIds.has(record.id);
+    const editor = node('form');
+    editor.className = 'shortlist-editor';
+    const stage = choice(leadStages, item.stage);
+    const review = choice(websiteReviews, item.websiteReview);
+    const notes = node('textarea');
+    notes.maxLength = 1500;
+    notes.rows = 3;
+    notes.value = item.notes;
+    field(editor, 'Follow-up stage', stage);
+    field(editor, 'Website review', review);
+    field(editor, 'Notes', notes);
+    const save = node('button', 'Save changes');
+    save.type = 'submit';
+    const remove = button('Remove from shortlist', () => {
+      if (applyShortlist(record.id, () => null, record.name + ' removed.')) $('saved-leads').focus();
+    });
+    editor.append(save, remove);
+    editor.addEventListener('submit', event => {
+      event.preventDefault();
+      if (applyShortlist(record.id, current => current && {
+        ...current, stage: stage.value, websiteReview: review.value, notes: notes.value.trim(),
+      }, 'Saved changes for ' + record.name + '.')) $('savedStatus').focus();
+    });
+    detail.append(editor);
+    container.append(detail);
+  }
+}
+
+function loadShortlist() {
+  try {
+    shortlist = readShortlist();
+    renderShortlist();
+    syncResultButtons();
+  } catch {
+    $('savedStatus').textContent = 'The saved leads could not be loaded in this browser.';
+  }
+}
+
+loadShortlist();
+watchShortlist(loadShortlist);
 
 $('businessForm').addEventListener('submit', async event => {
   event.preventDefault();
@@ -66,25 +181,7 @@ $('businessForm').addEventListener('submit', async event => {
   }
 });
 
-$('export').addEventListener('click', () => {
-  const headers = ['ID', 'Business', 'Category', 'Address', 'Distance km', 'Website status',
-    'Website', 'Public phone', 'Operating status', 'Overture release', 'Source'];
-  const rows = records.map(record => [
-    record.id, record.name, record.category, record.address, record.km.toFixed(2),
-    record.website ? 'Listed' : 'Unknown', record.website, record.phone,
-    record.status, record.release, record.source,
-  ]);
-  const csv = [headers, ...rows].map(row => row.map(value => {
-    let cell = String(value ?? '');
-    if (/^[\s]*[=+@-]/.test(cell)) cell = "'" + cell;
-    return '"' + cell.replaceAll('"', '""') + '"';
-  }).join(',')).join('\r\n');
-  const href = URL.createObjectURL(new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' }));
-  const a = node('a');
-  a.href = href;
-  a.download = 'nexora-custom-businesses.csv';
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(href), 1000);
-});
+$('export').addEventListener('click', () => downloadLeadCsv('nexora-custom-businesses.csv', records));
+$('exportSaved').addEventListener('click', () => downloadLeadCsv('nexora-saved-leads.csv', shortlist, true));
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('../sw.js').catch(() => {});

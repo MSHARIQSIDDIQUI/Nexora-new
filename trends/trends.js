@@ -1,8 +1,6 @@
 'use strict';
 
 const audienceKey = 'nexora-social-audience-v1';
-let demography;
-let ageData;
 let reports = load(audienceKey);
 
 $('topicForm').addEventListener('submit', event => {
@@ -14,47 +12,6 @@ $('topicForm').addEventListener('submit', event => {
   if (country) params.set('geo', country);
   external('Explore', 'https://trends.google.com/trends/explore?' + params).click();
 });
-
-$('ageForm').addEventListener('submit', async event => {
-  event.preventDefault();
-  event.submitter.disabled = true;
-  $('ageStatus').textContent = 'Finding authorities…';
-  try {
-    ageData ??= await fetch('age-data.json').then(response => {
-      if (!response.ok) throw Error('The age estimates are temporarily unavailable.');
-      return response.json();
-    });
-    const query = $('ageQuery').value.trim().toLowerCase();
-    const matching = ageData.areas.filter(area => area.name.toLowerCase().includes(query));
-    matching.sort((a, b) => Number(b.name.toLowerCase() === query) - Number(a.name.toLowerCase() === query));
-    demography = { areas: matching.slice(0, 12), periods: ageData.periods };
-    $('areas').replaceChildren(...demography.areas.map((a, i) => new Option(a.name + ' · ' + a.code, i)));
-    if (!demography.areas.length) $('areas').add(new Option('No supported authority found', ''));
-    drawAge();
-  } catch (error) {
-    $('ageStatus').textContent = error.message;
-  } finally {
-    event.submitter.disabled = false;
-  }
-});
-
-function drawAge() {
-  const area = demography?.areas[$('areas').value];
-  $('ageResults').replaceChildren();
-  if (!area) {
-    $('ageStatus').textContent = 'No matching UK resident age estimates.';
-    return;
-  }
-  $('ageStatus').textContent = area.name + ' · Share of residents by age group';
-  const [earlier, recent] = demography.periods;
-  const rows = ['0–14', '15–24', '25–34', '35–49', '50–64', '65+'].map((group, i) => [
-    group, area.values[earlier][i].toFixed(2) + '%', area.values[recent][i].toFixed(2) + '%',
-    (area.values[recent][i] - area.values[earlier][i]).toFixed(2) + ' pp',
-  ]);
-  table($('ageResults'), ['Age group', earlier, recent, 'Change'], rows);
-}
-
-$('areas').addEventListener('change', drawAge);
 
 const reportColumns = ['platform', 'account', 'audience', 'start_date', 'end_date', 'dimension', 'segment', 'value', 'unit'];
 

@@ -1,7 +1,4 @@
-import { getTileAreas } from './map-neighborhoods.js';
-
-const lookupRadiusKm = 18;
-const overpass = 'https://overpass.private.coffee/api/interpreter';
+import { findNeighborhoods } from './places.js';
 const collator = new Intl.Collator('en');
 
 export function parseNeighborhoods(elements, included, normalize) {
@@ -10,7 +7,8 @@ export function parseNeighborhoods(elements, included, normalize) {
     const name = (element.tags?.['name:en'] || element.tags?.name || '').trim();
     const { lat, lon } = element.center || element;
     if (!name || !Number.isFinite(lat) || !Number.isFinite(lon)) continue;
-    byName.set(normalize(name), [name, lat, lon]);
+    const key = normalize(name);
+    if (!byName.has(key)) byName.set(key, [name, lat, lon]);
   }
   for (const area of included) byName.set(normalize(area[0]), area);
   return [...byName.values()].sort((a, b) => collator.compare(a[0], b[0]));
@@ -20,6 +18,7 @@ export function initializeLocationPicker(normalize) {
   const $ = id => document.getElementById(id);
   const country = $('browseCountry'), region = $('browseRegion');
   const city = $('browseCity'), neighborhood = $('neighborhood');
+  const filter = $('neighborhoodFilter');
   const status = $('locationStatus'), retry = $('retryLocations'), matches = $('locations');
   const countries = new Intl.DisplayNames(['en'], {type: 'region'});
   const regionNames = new Map(), grouped = new Map(), cache = new Map();
@@ -44,33 +43,23 @@ export function initializeLocationPicker(normalize) {
   function showNeighborhoods(areas) {
     const selected = neighborhoods[neighborhood.value]?.[0];
     neighborhoods = areas;
-    options(neighborhood, 'City center and nearby', areas.map((area, index) => [index, area[0]]));
-    const previous = areas.findIndex(area => area[0] === selected);
-    if (previous >= 0) neighborhood.value = String(previous);
+    filter.disabled = !areas.length;
+    listNeighborhoods(areas.findIndex(area => area[0] === selected));
   }
 
-  async function getOverpassAreas(row) {
-    const [, , , , lat, lon] = row;
-    const latitudeOffset = lookupRadiusKm / 111;
-    const longitudeOffset = latitudeOffset / Math.cos(lat * Math.PI / 180);
-    const bounds = [
-      Math.max(-90, lat - latitudeOffset), Math.max(-180, lon - longitudeOffset),
-      Math.min(90, lat + latitudeOffset), Math.min(180, lon + longitudeOffset),
-    ].map(value => value.toFixed(5)).join(',');
-    const query = '[out:json][timeout:12];nwr["place"~"^(borough|suburb|quarter|neighbourhood)$"]["name"](' +
-      bounds + ');out center 1000;';
-    const reply = await fetch(overpass + '?' + new URLSearchParams({data: query}), {
-      signal: AbortSignal.timeout(16000),
-    });
-    if (!reply.ok) throw Error('Neighborhood lookup returned HTTP ' + reply.status);
-    const response = await reply.json();
-    if (!Array.isArray(response.elements) || response.remark) throw Error('Incomplete map response');
-    return response.elements;
+  function listNeighborhoods(selected) {
+    const query = normalize(filter.value);
+    const entries = neighborhoods.map((area, index) => [index, area[0]])
+      .filter(([index, name]) => index === selected || normalize(name).includes(query));
+    options(neighborhood, 'City center and nearby', entries);
+    if (selected >= 0) neighborhood.value = String(selected);
+    const count = entries.length - Number(selected >= 0 &&
+      !normalize(neighborhoods[selected][0]).includes(query));
+    $('neighborhoodFilterStatus').textContent = query && !count ? 'No neighborhood names match.' : '';
   }
 
-  async function getMapAreas(row) {
-    const labels = await getTileAreas(row[4], row[5]).catch(() => []);
-    return labels.length ? labels : getOverpassAreas(row);
+  function getMapAreas(row) {
+    return findNeighborhoods({lat: row[4], lon: row[5], country: row[2]});
   }
 
   let includedAreas = {};
@@ -78,6 +67,7 @@ export function initializeLocationPicker(normalize) {
     const request = ++lookupId;
     if (!refresh) {
       activeCity = row;
+      filter.value = '';
       coordinates(row?.[4], row?.[5]);
       showNeighborhoods([]);
     }
@@ -148,6 +138,7 @@ export function initializeLocationPicker(normalize) {
     chooseCity(cities[city.value]);
   });
   neighborhood.addEventListener('change', applyNeighborhood);
+  filter.addEventListener('input', () => listNeighborhoods(neighborhood.value === '' ? -1 : Number(neighborhood.value)));
   retry.addEventListener('click', () => chooseCity(activeCity, true));
 
   function chooseNamedCity() {

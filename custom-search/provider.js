@@ -65,7 +65,7 @@ async function stacIndex() {
     if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(release)) throw Error('No compatible Overture release found.');
     const file = await (await response(catalog + '/' + release + '/collections.parquet')).arrayBuffer();
     const rows = await parquetReadObjects({ file, columns: ['collection', 'assets', 'bbox'], compressors });
-    return { release, files: rows.filter(row => row.collection === 'place' && row.bbox) };
+    return { release, files: rows.filter(row => row.bbox) };
   })().catch(error => {
     indexRequest = undefined;
     throw error;
@@ -73,10 +73,11 @@ async function stacIndex() {
   return indexRequest;
 }
 
-function rangeFile(asset, release) {
+function rangeFile(asset, release, collection) {
   const size = Number(asset['file:size']);
   const url = new URL(asset.href);
-  const prefix = '/release/' + release + '/theme=places/type=place/';
+  const path = collection === 'place' ? 'places/type=place' : 'divisions/type=division';
+  const prefix = '/release/' + release + '/theme=' + path + '/';
   if (url.origin !== assets || !url.pathname.startsWith(prefix) ||
       !/^part-[\w.-]+\.parquet$/.test(url.pathname.slice(prefix.length)) ||
       !Number.isSafeInteger(size) || size < 8) throw Error('Unexpected location in the Overture index.');
@@ -140,18 +141,11 @@ function distance(lat, lon, y, x) {
   return 12742 * Math.asin(Math.min(1, Math.sqrt(k)));
 }
 
-export async function findBusinesses({ lat, lon, radius, name, category, website }) {
-  if (Math.abs(lat) > 89 || Math.abs(lon) > 180 || radius < 0.1 || radius > 10 ||
-      ![lat, lon, radius].every(Number.isFinite)) throw Error('Use valid coordinates and a radius from 0.1 to 10 km.');
-  const { release, files } = await stacIndex();
-  const boxes = windows(lat, lon, radius);
-  const term = normalize(name);
-  const categories = category.split(',').map(categoryPhrase).filter(Boolean);
-  const matches = [];
-  for (const blob of files.filter(row => boxes.some(box => intersects(row.bbox, box)))) {
+async function* geographicRows(files, release, boxes, collection, selectedColumns) {
+  for (const blob of files.filter(row => row.collection === collection && boxes.some(box => intersects(row.bbox, box)))) {
     const asset = blob.assets?.aws;
-    if (!asset) throw Error('The Overture release is missing a Places data file.');
-    const file = rangeFile(asset, release);
+    if (!asset) throw Error('The Overture release is missing a ' + collection + ' data file.');
+    const file = rangeFile(asset, release, collection);
     const info = await metadata(file, asset.href);
     let offset = 0;
     for (const group of info.row_groups) {
@@ -160,26 +154,59 @@ export async function findBusinesses({ lat, lon, radius, name, category, website
       const bounds = groupBounds(group);
       if (bounds && !boxes.some(box => intersects(bounds, box))) continue;
       if (!bounds) throw Error('This Overture release has no compatible regional file index.');
-      const rows = await parquetReadObjects({ file, metadata: info, compressors, columns, rowStart, rowEnd: offset });
-      for (const row of rows) {
-        if (!row.id || !row.names?.primary || !row.bbox || !boxes.some(box => intersects(row.bbox, box))) continue;
-        if (term && !normalize(row.names.primary).includes(term)) continue;
-        const type = row.basic_category || row.taxonomy?.primary || '';
-        const tags = [type, row.taxonomy?.primary, ...(row.taxonomy?.hierarchy || []), ...(row.taxonomy?.alternates || [])]
-          .filter(tag => typeof tag === 'string').map(categoryPhrase);
-        if (categories.length && !categories.some(label => tags.some(tag => tag.includes(label)))) continue;
-        const km = distance(lat, lon, row.bbox.ymin, row.bbox.xmin);
-        if (km > radius) continue;
-        const url = (row.websites || []).map(websiteUrl).find(Boolean) || '';
-        if ((website === 'listed' && !url) || (website === 'unknown' && url)) continue;
-        const address = row.addresses?.[0];
-        matches.push({
-          id: row.id, name: row.names.primary, category: type.replaceAll('_', ' '),
-          address: address ? [address.freeform, address.locality, address.postcode, address.country].filter(Boolean).join(', ') : '',
-          km, website: url, phone: row.phones?.[0] || '', status: row.operating_status || 'unknown',
-          source, release,
-        });
-      }
+      yield await parquetReadObjects({ file, metadata: info, compressors, columns: selectedColumns, rowStart, rowEnd: offset });
+    }
+  }
+}
+
+export async function findNeighborhoods({ lat, lon, country }) {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 89 || Math.abs(lon) > 180) {
+    throw Error('Use valid city coordinates.');
+  }
+  const radius = 18;
+  const { release, files } = await stacIndex();
+  if (!files.some(row => row.collection === 'division')) throw Error('The division index is unavailable.');
+  const boxes = windows(lat, lon, radius);
+  const types = new Set(['macrohood', 'neighborhood', 'microhood']);
+  const matches = [];
+  for await (const rows of geographicRows(files, release, boxes, 'division', ['bbox', 'names', 'subtype', 'country'])) {
+    for (const row of rows) {
+      if (!types.has(row.subtype) || row.country !== country || !row.names?.primary || !row.bbox) continue;
+      const {ymin, xmin} = row.bbox;
+      const km = distance(lat, lon, ymin, xmin);
+      if (Number.isFinite(km) && km <= radius) matches.push({lat:ymin, lon:xmin, tags:{name:row.names.primary}, km});
+    }
+  }
+  return matches.sort((a, b) => a.km - b.km);
+}
+
+export async function findBusinesses({ lat, lon, radius, name, category, website }) {
+  if (Math.abs(lat) > 89 || Math.abs(lon) > 180 || radius < 0.1 || radius > 10 ||
+      ![lat, lon, radius].every(Number.isFinite)) throw Error('Use valid coordinates and a radius from 0.1 to 10 km.');
+  const { release, files } = await stacIndex();
+  const boxes = windows(lat, lon, radius);
+  const term = normalize(name);
+  const categories = category.split(',').map(categoryPhrase).filter(Boolean);
+  const matches = [];
+  for await (const rows of geographicRows(files, release, boxes, 'place', columns)) {
+    for (const row of rows) {
+      if (!row.id || !row.names?.primary || !row.bbox || !boxes.some(box => intersects(row.bbox, box))) continue;
+      if (term && !normalize(row.names.primary).includes(term)) continue;
+      const type = row.basic_category || row.taxonomy?.primary || '';
+      const tags = [type, row.taxonomy?.primary, ...(row.taxonomy?.hierarchy || []), ...(row.taxonomy?.alternates || [])]
+        .filter(tag => typeof tag === 'string').map(categoryPhrase);
+      if (categories.length && !categories.some(label => tags.some(tag => tag.includes(label)))) continue;
+      const km = distance(lat, lon, row.bbox.ymin, row.bbox.xmin);
+      if (km > radius) continue;
+      const url = (row.websites || []).map(websiteUrl).find(Boolean) || '';
+      if ((website === 'listed' && !url) || (website === 'unknown' && url)) continue;
+      const address = row.addresses?.[0];
+      matches.push({
+        id: row.id, name: row.names.primary, category: type.replaceAll('_', ' '),
+        address: address ? [address.freeform, address.locality, address.postcode, address.country].filter(Boolean).join(', ') : '',
+        km, website: url, phone: row.phones?.[0] || '', status: row.operating_status || 'unknown',
+        source, release,
+      });
     }
   }
   matches.sort((a, b) => a.km - b.km || a.name.localeCompare(b.name));
