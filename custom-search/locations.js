@@ -1,3 +1,5 @@
+import { getTileAreas } from './map-neighborhoods.js';
+
 const lookupRadiusKm = 18;
 const overpass = 'https://overpass.private.coffee/api/interpreter';
 const collator = new Intl.Collator('en');
@@ -47,7 +49,7 @@ export function initializeLocationPicker(normalize) {
     if (previous >= 0) neighborhood.value = String(previous);
   }
 
-  async function getMapAreas(row) {
+  async function getOverpassAreas(row) {
     const [, , , , lat, lon] = row;
     const latitudeOffset = lookupRadiusKm / 111;
     const longitudeOffset = latitudeOffset / Math.cos(lat * Math.PI / 180);
@@ -64,6 +66,11 @@ export function initializeLocationPicker(normalize) {
     const response = await reply.json();
     if (!Array.isArray(response.elements) || response.remark) throw Error('Incomplete map response');
     return response.elements;
+  }
+
+  async function getMapAreas(row) {
+    const labels = await getTileAreas(row[4], row[5]).catch(() => []);
+    return labels.length ? labels : getOverpassAreas(row);
   }
 
   let includedAreas = {};

@@ -1,4 +1,4 @@
-const CACHE = 'nexora-demo-v027b';
+const CACHE = 'nexora-demo-v027c';
 const files = [
   './index.html',
   './theme.css',
@@ -23,6 +23,7 @@ const files = [
   './custom-search/style.css',
   './custom-search/search.js',
   './custom-search/locations.js',
+  './custom-search/map-neighborhoods.js',
   './custom-search/regions.tsv',
   './custom-search/included-locations.json',
   './custom-search/places.js',
